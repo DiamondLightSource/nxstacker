@@ -5,8 +5,6 @@ from types import MappingProxyType
 import h5py
 import numpy as np
 
-import traceback
-
 from nxstacker.io.projection import ProjectionFile
 from nxstacker.utils.io import is_staging_area, top_level_dir
 from nxstacker.utils.model import (
