@@ -5,6 +5,8 @@ from types import MappingProxyType
 import h5py
 import numpy as np
 
+import traceback
+
 from nxstacker.io.projection import ProjectionFile
 from nxstacker.utils.io import is_staging_area, top_level_dir
 from nxstacker.utils.model import (
@@ -102,23 +104,24 @@ class PtyREXFile(ProjectionFile):
         # it is sufficiently reasonable to deduce its scan number from
         # the output file name. In case of failure, raise
         filename = self._file_path.name
-        regex = re.compile(r"\w*_(\d+)_\d+_.*\.(?:hdf|hdf5|h5|)")
+        #old search
+        #regex = re.compile(r"\w*_(\d+)_\d+_.*\.(?:hdf|hdf5|h5|)")
+        regex = re.compile(r"\w*_(\d{6})_(\d+)*(_\d+)*(_).*\.(?:hdf|hdf5|h5|)")#re.compile(r"\w*_(\d{6})_\d+_*\d_.*\.(?:hdf|hdf5|h5|)")
         match = re.search(regex, filename)
         if match is not None:
             id_scan = match.group(1)
         else:
             msg = (
                 "Fail to deduce scan number from the file name "
-                "{self._file_path}. It can be set by passing value "
+                f"{self._file_path.name}. It can be set by passing value "
                 "to the argument 'id_scan' when initialising "
                 "the instance."
             )
             raise RuntimeError(msg)
-
         return id_scan
 
     def _retrieve_id_proj(self):
-        with h5py.File(self._file_path, "r") as f:
+        with h5py.File(self._file_path, "r", swmr=True) as f:
             id_proj = f[self.path_names["id_proj"]][()]
 
         if isinstance(id_proj, bytes):
@@ -182,7 +185,7 @@ class PtyREXFile(ProjectionFile):
             the mode of the object modulus to be returned. Default to 0.
 
         """
-        with h5py.File(self._file_path, "r") as f:
+        with h5py.File(self._file_path, "r", swmr=True) as f:
             ob_mod = f[self.path_names["object_modulus"]]
 
             if mode < (num_modes := ob_mod.shape[0]):
@@ -215,7 +218,7 @@ class PtyREXFile(ProjectionFile):
             the mode of the object phase to be returned. Default to 0.
 
         """
-        with h5py.File(self._file_path, "r") as f:
+        with h5py.File(self._file_path, "r", swmr=True) as f:
             ob_ang = f[self.path_names["object_phase"]]
 
             if mode < (num_modes := ob_ang.shape[0]):
@@ -241,7 +244,7 @@ class PtyREXFile(ProjectionFile):
 
     def _ob_attr(self):
         pn = self.path_names
-        with h5py.File(self._file_path, "r") as f:
+        with h5py.File(self._file_path, "r", swmr=True) as f:
             if self.trim_proj:
                 self.object_shape = self.object_phase().shape
             else:
@@ -276,7 +279,7 @@ class PtyREXFile(ProjectionFile):
             the mode of the probe modulus to be returned. Default to 0.
 
         """
-        with h5py.File(self._file_path, "r") as f:
+        with h5py.File(self._file_path, "r", swmr=True) as f:
             pr_mod = f[self.path_names["probe_modulus"]]
 
             if mode < (num_modes := pr_mod.shape[0]):
@@ -301,7 +304,7 @@ class PtyREXFile(ProjectionFile):
             the mode of the probe phase to be returned. Default to 0.
 
         """
-        with h5py.File(self._file_path, "r") as f:
+        with h5py.File(self._file_path, "r", swmr=True) as f:
             pr_ang = f[self.path_names["probe_phase"]]
 
             if mode < (num_modes := pr_ang.shape[0]):
@@ -319,7 +322,7 @@ class PtyREXFile(ProjectionFile):
 
     def _pr_attr(self):
         pn = self.path_names
-        with h5py.File(self._file_path, "r") as f:
+        with h5py.File(self._file_path, "r", swmr=True) as f:
             self.probe_shape = f[pn["probe_modulus"]].shape
             self.probe_modulus_dtype = f[pn["probe_modulus"]].dtype
             self.probe_phase_dtype = f[pn["probe_phase"]].dtype
